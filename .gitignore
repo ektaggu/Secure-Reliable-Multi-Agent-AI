@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 logs/
 .env
+document_summary_agent/agent.log

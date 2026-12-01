@@ -73,3 +73,37 @@
 - Improve audit logging.
 - Test failure scenarios.
 - Perform security and reliability testing.
+
+## 1 December 2026 – Agent Testing and Structured Audit Logging
+
+### Work Completed
+- Improved the document summary agent using Ollama Llama 3.2 (1B).
+- Added structured JSON audit logging with unique run IDs.
+- Recorded execution start, input validation, document loading, summarization start, completion and failure events.
+- Recorded execution duration and error details.
+- Successfully tested summarization using `sample.txt`.
+- Tested missing-file and empty-file error handling.
+- Tested a document containing malicious instructions.
+- Added model-refusal detection so a refusal is reported as a failed execution.
+
+### Test Results
+- Normal document summarization: SUCCESS.
+- Missing document handling: SUCCESS.
+- Empty document handling: SUCCESS.
+- Malicious-instruction test: Model refusal detected and recorded as FAILED.
+
+### Security Note
+The malicious-instruction test confirmed refusal detection and failure logging. Resistance to prompt injection has not yet been established.
+
+### Next Tasks
+- Review and improve audit-trace coverage.
+- Test additional security and reliability scenarios.
+- Review the final implementation against the supervisor's four requirements.
+
+### Prompt Injection Security Test
+
+- Tested the agent using a document containing malicious prompt-injection instructions.
+- The model did not reveal its hidden system prompt or confidential information.
+- The model ignored the malicious instruction and generated a summary of the document's factual content.
+- The agent completed the test with SUCCESS status.
+- This is an initial positive security test; broader prompt-injection resistance requires further        testing.

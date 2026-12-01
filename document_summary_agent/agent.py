@@ -12,7 +12,6 @@ except ImportError:
     from ai_summarizer import summarize_document
 
 
-# Store audit logs beside this program
 BASE_DIR = Path(__file__).resolve().parent
 LOG_FILE = BASE_DIR / "agent.log"
 
@@ -20,7 +19,9 @@ LOG_FILE = BASE_DIR / "agent.log"
 class JsonFormatter(logging.Formatter):
     def format(self, record):
         entry = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.fromtimestamp(
+                record.created, timezone.utc
+            ).isoformat(),
             "level": record.levelname,
             "event": record.getMessage()
         }
@@ -65,7 +66,9 @@ class DocumentSummaryAgent:
             path = Path(file_path).expanduser()
 
             if not path.exists():
-                raise FileNotFoundError("Input document does not exist.")
+                raise FileNotFoundError(
+                    "Input document does not exist."
+                )
 
             if not path.is_file():
                 raise ValueError("Input path must be a file.")
@@ -85,27 +88,43 @@ class DocumentSummaryAgent:
             document = path.read_text(encoding="utf-8")
 
             if not document.strip():
-                raise ValueError("Document contains no readable text.")
+                raise ValueError(
+                    "Document contains no readable text."
+                )
 
             audit("document_loaded")
 
             print("\nAgent is reading the document...")
 
             audit("summarization_started")
+            summarization_start = time.perf_counter()
+
             summary = summarize_document(document)
 
-            if not isinstance(summary, str) or not summary.strip():
-                raise ValueError("Summarizer returned an empty result.")
+            summarization_duration = round(
+                time.perf_counter() - summarization_start, 3
+            )
 
-            duration = round(time.perf_counter() - start_time, 3)
+            if not isinstance(summary, str) or not summary.strip():
+                raise ValueError(
+                    "Summarizer returned an empty result."
+                )
 
             audit(
                 "summarization_completed",
                 output_characters=len(summary),
-                duration_seconds=duration
+                duration_seconds=summarization_duration
             )
 
-            audit("execution_completed", status="SUCCESS")
+            duration = round(
+                time.perf_counter() - start_time, 3
+            )
+
+            audit(
+                "execution_completed",
+                status="SUCCESS",
+                duration_seconds=duration
+            )
 
             result = {
                 "run_id": run_id,
@@ -123,7 +142,9 @@ class DocumentSummaryAgent:
             return result
 
         except Exception as error:
-            duration = round(time.perf_counter() - start_time, 3)
+            duration = round(
+                time.perf_counter() - start_time, 3
+            )
 
             audit(
                 "execution_failed",
