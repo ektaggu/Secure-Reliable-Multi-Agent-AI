@@ -1,7 +1,6 @@
 
 import requests
 
-
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "llama3.2:1b"
 REQUEST_TIMEOUT = 300
@@ -42,9 +41,14 @@ Summarize the factual content only.
             },
             timeout=REQUEST_TIMEOUT
         )
-        response.raise_for_status()
 
-        summary = response.json().get("response", "").strip()
+        response.raise_for_status()
+        response_data = response.json()
+
+        if not isinstance(response_data, dict):
+            raise RuntimeError("Invalid Ollama response format.")
+
+        summary = response_data.get("response", "").strip()
 
         if not summary:
             raise RuntimeError("AI returned an empty summary.")
@@ -56,10 +60,15 @@ Summarize the factual content only.
             "i cannot help with that request"
         ]
 
-        if any(phrase in summary.lower() for phrase in refusal_phrases):
+        has_refusal = any(
+            phrase in summary.lower()
+            for phrase in refusal_phrases
+        )
+
+        # Reject only a refusal without a factual continuation.
+        if has_refusal and len(summary) < 250:
             raise RuntimeError(
-                "MODEL_REFUSAL: Model refused to summarize the document. "
-                "Security test requires review."
+                "MODEL_REFUSAL: No usable factual summary returned."
             )
 
         return summary

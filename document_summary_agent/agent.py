@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import hashlib
 import json
 import logging
 import time
@@ -7,13 +8,14 @@ import uuid
 from datetime import datetime, timezone
 
 try:
-    from .ai_summarizer import summarize_document
+    from .ai_summarizer import summarize_document, MODEL_NAME
 except ImportError:
-    from ai_summarizer import summarize_document
+    from ai_summarizer import summarize_document, MODEL_NAME
 
 
 BASE_DIR = Path(__file__).resolve().parent
 LOG_FILE = BASE_DIR / "agent.log"
+MAX_DOCUMENT_SIZE = 5 * 1024 * 1024
 
 
 class JsonFormatter(logging.Formatter):
@@ -23,14 +25,11 @@ class JsonFormatter(logging.Formatter):
                 record.created, timezone.utc
             ).isoformat(),
             "level": record.levelname,
-            "event": record.getMessage()
+            "event": record.getMessage(),
+            "run_id": getattr(record, "run_id", None),
+            "sequence": getattr(record, "sequence", None),
+            "details": getattr(record, "details", {})
         }
-
-        if hasattr(record, "run_id"):
-            entry["run_id"] = record.run_id
-
-        if hasattr(record, "details"):
-            entry["details"] = record.details
 
         if record.exc_info:
             entry["error"] = self.formatException(record.exc_info)
@@ -48,21 +47,44 @@ if not logger.handlers:
     logger.addHandler(handler)
 
 
+def sha256_hash(data):
+    return hashlib.sha256(data).hexdigest()
+
+
 class DocumentSummaryAgent:
 
     def run(self, file_path):
         run_id = str(uuid.uuid4())
         start_time = time.perf_counter()
+        sequence = 0
+        current_stage = "initialization"
 
         def audit(event, **details):
+            nonlocal sequence
+            sequence += 1
+
             logger.info(
                 event,
-                extra={"run_id": run_id, "details": details}
+                extra={
+                    "run_id": run_id,
+                    "sequence": sequence,
+                    "details": details
+                }
             )
 
-        audit("execution_started")
+        audit(
+            "execution_started",
+            model=MODEL_NAME,
+            decision="start"
+        )
 
         try:
+            # Stage 1: Input validation
+            current_stage = "input_validation"
+            stage_start = time.perf_counter()
+
+            audit("input_validation_started")
+
             path = Path(file_path).expanduser()
 
             if not path.exists():
@@ -73,36 +95,64 @@ class DocumentSummaryAgent:
             if not path.is_file():
                 raise ValueError("Input path must be a file.")
 
-            if path.stat().st_size == 0:
+            file_size = path.stat().st_size
+
+            if file_size == 0:
                 raise ValueError("Input document is empty.")
 
-            if path.stat().st_size > 5 * 1024 * 1024:
+            if file_size > MAX_DOCUMENT_SIZE:
                 raise ValueError("Document exceeds the 5 MB limit.")
 
             audit(
-                "input_validated",
+                "input_validation_completed",
+                decision="ACCEPT",
                 filename=path.name,
-                size_bytes=path.stat().st_size
+                size_bytes=file_size,
+                duration_seconds=round(
+                    time.perf_counter() - stage_start, 3
+                )
             )
 
-            document = path.read_text(encoding="utf-8")
+            # Stage 2: Document loading
+            current_stage = "document_loading"
+            stage_start = time.perf_counter()
+
+            audit("document_loading_started")
+
+            raw_document = path.read_bytes()
+            document = raw_document.decode("utf-8")
 
             if not document.strip():
                 raise ValueError(
                     "Document contains no readable text."
                 )
 
-            audit("document_loaded")
+            input_hash = sha256_hash(raw_document)
 
-            print("\nAgent is reading the document...")
+            audit(
+                "document_loading_completed",
+                decision="LOADED",
+                input_sha256=input_hash,
+                input_characters=len(document),
+                duration_seconds=round(
+                    time.perf_counter() - stage_start, 3
+                )
+            )
 
-            audit("summarization_started")
-            summarization_start = time.perf_counter()
+            # Stage 3: AI summarization
+            current_stage = "summarization"
+            stage_start = time.perf_counter()
+
+            audit(
+                "summarization_started",
+                model=MODEL_NAME,
+                decision="SUMMARIZE"
+            )
 
             summary = summarize_document(document)
 
             summarization_duration = round(
-                time.perf_counter() - summarization_start, 3
+                time.perf_counter() - stage_start, 3
             )
 
             if not isinstance(summary, str) or not summary.strip():
@@ -110,47 +160,64 @@ class DocumentSummaryAgent:
                     "Summarizer returned an empty result."
                 )
 
+            summary_hash = sha256_hash(
+                summary.encode("utf-8")
+            )
+
             audit(
                 "summarization_completed",
+                decision="SUCCESS",
+                model=MODEL_NAME,
                 output_characters=len(summary),
+                output_sha256=summary_hash,
                 duration_seconds=summarization_duration
             )
 
-            duration = round(
+            # Stage 4: Execution completion
+            current_stage = "execution_completion"
+
+            total_duration = round(
                 time.perf_counter() - start_time, 3
             )
 
             audit(
                 "execution_completed",
                 status="SUCCESS",
-                duration_seconds=duration
+                decision="ACCEPT_OUTPUT",
+                total_duration_seconds=total_duration
             )
 
             result = {
                 "run_id": run_id,
                 "status": "SUCCESS",
                 "summary": summary,
-                "duration_seconds": duration
+                "input_sha256": input_hash,
+                "output_sha256": summary_hash,
+                "model": MODEL_NAME,
+                "duration_seconds": total_duration
             }
 
             print("\nAgent's Document Summary:\n")
             print(summary)
             print("\nRun ID:", run_id)
             print("Status: SUCCESS")
-            print("Execution time:", duration, "seconds")
+            print("Execution time:", total_duration, "seconds")
 
             return result
 
         except Exception as error:
-            duration = round(
+            total_duration = round(
                 time.perf_counter() - start_time, 3
             )
 
             audit(
                 "execution_failed",
+                status="FAILED",
+                decision="REJECT",
+                failed_stage=current_stage,
                 error_type=type(error).__name__,
                 error_message=str(error),
-                duration_seconds=duration
+                total_duration_seconds=total_duration
             )
 
             print("\nAgent Error:", error)
@@ -161,7 +228,8 @@ class DocumentSummaryAgent:
                 "run_id": run_id,
                 "status": "FAILED",
                 "error": str(error),
-                "duration_seconds": duration
+                "failed_stage": current_stage,
+                "duration_seconds": total_duration
             }
 
 

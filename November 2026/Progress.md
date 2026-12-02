@@ -107,3 +107,22 @@ The malicious-instruction test confirmed refusal detection and failure logging. 
 - The model ignored the malicious instruction and generated a summary of the document's factual content.
 - The agent completed the test with SUCCESS status.
 - This is an initial positive security test; broader prompt-injection resistance requires further        testing.
+
+## 2 December 2026 – Audit Trail Enhancement and Verification
+
+### Work Completed
+- Implemented structured JSON audit logging.
+- Added unique run IDs, UTC timestamps, and sequence numbers.
+- Added input/output SHA-256 hashes and document metadata.
+- Recorded validation decisions, execution stages, durations, and errors.
+- Verified successful summarization and audit traces.
+- Tested missing and empty document rejection.
+- Tested prompt-injection handling; the model returned a factual summary.
+
+### Current Status
+- Steps 1–3: Implemented and tested.
+- Step 4: Audit-trail implementation and success/failure verification completed.
+
+### Limitations
+- Prompt-injection testing is initial, not comprehensive.
+- Logs capture observable execution events, not the model's internal reasoning.
