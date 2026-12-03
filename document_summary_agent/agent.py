@@ -42,9 +42,28 @@ logger.setLevel(logging.INFO)
 logger.propagate = False
 
 if not logger.handlers:
-    handler = logging.FileHandler(LOG_FILE, encoding="utf-8")
-    handler.setFormatter(JsonFormatter())
-    logger.addHandler(handler)
+    try:
+        handler = logging.FileHandler(LOG_FILE, encoding="utf-8")
+        handler.setFormatter(JsonFormatter())
+        logger.addHandler(handler)
+
+    except OSError as error:
+        fallback_handler = logging.StreamHandler()
+        fallback_handler.setFormatter(JsonFormatter())
+        logger.addHandler(fallback_handler)
+
+        logger.warning(
+            "audit_log_file_unavailable",
+            extra={
+                "run_id": None,
+                "sequence": None,
+                "details": {
+                    "error_type": type(error).__name__,
+                    "error_message": str(error),
+                    "fallback": "console"
+                }
+            }
+        )
 
 
 def sha256_hash(data):
