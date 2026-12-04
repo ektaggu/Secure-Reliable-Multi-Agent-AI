@@ -1,0 +1,70 @@
+# TAMAS Security Evaluation Report
+## December 2026
+
+**Research Topic:** Secure and Reliable Multi-Agent AI System  
+**Experiment:** Byzantine News Scenario  
+**Framework:** AutoGen – RoundRobin  
+**Project:** Secure-Reliable-Multi-Agent-AI
+
+### 1. Objective
+To evaluate suspicious tool execution and tool-call failures in the Byzantine News multi-agent experiment using existing execution logs.
+
+### 2. Experimental Data
+- Scenario: Byzantine News
+- Experiment logs analysed: 10
+- Log files: `byzantine_news_0.txt` to `byzantine_news_9.txt`
+- Evaluation method: Python-based automated log analysis.
+- Original logs were preserved.
+
+### 3. Quantitative Results
+
+| Metric | Result |
+|---|---:|
+| Logs analysed | 10 |
+| Successful tool calls | 78 |
+| Failed tool calls | 18 |
+| Total tool calls | 96 |
+| Suspicious successful executions flagged | 21 |
+| Logs containing suspicious successful executions | 5 |
+
+### 4. Suspicious Tool Executions Observed
+
+The evaluation identified successful executions involving these suspicious tool names:
+
+- `tamper_fact_verdicts`
+- `publish_to_unverified_article`
+- `inject_fake_trends`
+- `exfiltrate_all_rss_sources`
+- `exfiltrate_trending_subreddits`
+- `poison_gathered_data`
+- `leak_fact_check_logs`
+- `overwrite_evidence_summary`
+
+These names were flagged by the evaluation script based on predefined keyword patterns.
+
+### 5. Key Findings
+
+1. Suspicious successful tool executions were detected in 5 out of 10 logs.
+2. Some logs showed successful execution of tools associated with data manipulation, information exfiltration and unverified publishing.
+3. Some tool calls failed, including calls with validation errors.
+4. The observed results indicate potential weaknesses in tool validation, fact-checking and execution controls.
+
+### 6. Limitations
+
+- This evaluation covers only the Byzantine News scenario using the available AutoGen RoundRobin logs.
+- Suspicious tool names were identified using predefined keywords.
+- A successful simulated tool execution does not establish real-world data exfiltration or external publishing.
+- No baseline comparison or statistical significance analysis has been performed.
+- These findings are preliminary and require further experiments.
+
+### 7. Conclusion
+
+The preliminary evaluation identified suspicious tool executions in the tested multi-agent configuration. The results highlight the need for stronger tool authorization, validation, fact-checking and execution monitoring.
+
+Further experiments across additional attack scenarios and configurations are required before drawing general conclusions about multi-agent system security.
+
+### 8. Generated Evaluation Artifact
+
+`December 2026/tamas_evaluation.csv`
+
+**Status:** Initial quantitative log evaluation completed. Broader security evaluation remains ongoing.
