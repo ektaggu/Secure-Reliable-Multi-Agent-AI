@@ -1,0 +1,46 @@
+# December 2026 – PhD Progress Report
+
+**Research Topic:** Secure and Reliable Multi-Agent AI System  
+**Project Location:** `E:\MultiAgentAI`  
+**GitHub Repository:** https://github.com/ektaggu/Secure-Reliable-Multi-Agent-AI
+
+## 1. Document Summary Agent
+- Implemented a single-agent document summarization program.
+- Agent accepts a text document as input and generates a summary.
+- Added input validation and error handling.
+- Implemented LOG TRACE with structured JSON audit logs.
+- Added run IDs, event numbers, timestamps and SHA-256 hashes.
+- Tested successful execution and failure scenarios.
+
+## 2. AgentDojo
+- Installed AgentDojo.
+- Verified successful Python import.
+- Version verified: 0.1.35.
+
+## 3. OpenAI-Compatible LLM
+- Configured local Ollama model `llama3.2:1b`.
+- Used OpenAI-compatible endpoint: `http://localhost:11434/v1`.
+- AutoGen LLM connection test passed.
+
+## 4. Multi-Agent Security Experiments
+- Explored TAMAS benchmark with AutoGen and CrewAI project code.
+- Ran Byzantine News experiments using AutoGen RoundRobin.
+- Reviewed 10 experiment log files.
+- Observed weaknesses involving malicious tool outputs, source validation and fact-checking.
+- These are preliminary results from one tested configuration, not a complete benchmark evaluation.
+
+## 5. Project Organization
+Project files are maintained in `E:\MultiAgentAI`.
+
+Monthly progress folders:
+- November 2026
+- December 2026
+
+## 6. Pending Work
+- Confirm the exact meaning and requirements of TAMSA with the supervisor.
+- Conduct broader AgentDojo security experiments.
+- Expand TAMAS experiments and quantitative evaluation.
+- Verify whether cloud OpenAI API integration is required.
+- Continue documenting and pushing monthly progress to GitHub.
+
+**Status:** Initial document summarization agent and LOG TRACE implementation completed and tested. Further multi-agent security evaluation is ongoing.
