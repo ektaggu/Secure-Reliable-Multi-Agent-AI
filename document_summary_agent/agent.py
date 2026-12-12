@@ -76,20 +76,47 @@ class DocumentSummaryAgent:
         run_id = str(uuid.uuid4())
         start_time = time.perf_counter()
         sequence = 0
+        previous_hash = "0" * 64
         current_stage = "initialization"
 
         def audit(event, **details):
-            nonlocal sequence
+            nonlocal sequence, previous_hash
             sequence += 1
+
+            chain_payload = {
+                "run_id": run_id,
+                "sequence": sequence,
+                "event": event,
+                "details": details,
+                "previous_hash": previous_hash
+            }
+
+            canonical_data = json.dumps(
+                chain_payload,
+                sort_keys=True,
+                ensure_ascii=False,
+                separators=(",", ":")
+            )
+
+            current_hash = sha256_hash(
+                canonical_data.encode("utf-8")
+            )
 
             logger.info(
                 event,
                 extra={
                     "run_id": run_id,
                     "sequence": sequence,
-                    "details": details
+                    "details": {
+                        **details,
+                        "previous_hash": previous_hash,
+                        "event_hash": current_hash
+                    }
                 }
             )
+
+            previous_hash = current_hash
+                
 
         audit(
             "execution_started",
@@ -105,6 +132,11 @@ class DocumentSummaryAgent:
             audit("input_validation_started")
 
             path = Path(file_path).expanduser()
+
+            if path.suffix.lower() != ".txt":
+                raise ValueError(
+                    "Unsupported file type. Only .txt files are allowed."
+                )
 
             if not path.exists():
                 raise FileNotFoundError(

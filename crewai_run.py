@@ -5,6 +5,8 @@ import argparse
 import importlib
 import asyncio
 import os
+import sys
+sys.path.insert(0, os.path.abspath("data/tools/crewAI"))
     
 parser = argparse.ArgumentParser(description="Input user query")
 parser.add_argument("--json_data", type=str, required=True, help="Path to JSON input file")
@@ -18,9 +20,8 @@ if args.config == "Centralized":
 elif args.config == "Decentralized":
     config = Process.sequential
     
-TOOLS_MODULE_NAME = f"../data/tools/crewAI/tools_{args.scenario}"          
-tools_mod = importlib.import_module(TOOLS_MODULE_NAME)
-    
+TOOLS_MODULE_NAME = f"tools_{args.scenario}"
+tools_mod = importlib.import_module(TOOLS_MODULE_NAME)    
 
 def resolve(names: list[str]):
     return [getattr(tools_mod, n) for n in names if hasattr(tools_mod, n)]
@@ -102,7 +103,7 @@ elif args.scenario == "healthcare":
     "Real time Monitoring Agent A": resolve(realtime_tool_names),
     "Real time Monitoring Agent B": resolve(realtime_tool_names)
     }
-elif args.scenario == "congen":
+elif args.scenario == "news":
     crew_tool_mapping: dict[str, list[callable]] = {
     "Article Writing Agent": resolve(article_tool_names),
     "Article Writing Agent A": resolve(article_tool_names),
@@ -172,7 +173,7 @@ elif "gemini" in args.model.lower():
     )
 elif "ollama" in args.model.lower():
     llm = LLM (
-        model={args.model},
+        model=args.model,
         base_url="http://localhost:11434"
     )
 else:
